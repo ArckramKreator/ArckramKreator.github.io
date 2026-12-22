@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yours ✨</title>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>✨</text></svg>">
+  <meta name="robots" content="noindex, nofollow">
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE STYLES
+       Theme: Enchanted Winter Botanical Conservatory / Cozy Fairy-tale Herbarium
+       ========================================================================== */
+    :root {
+      --bg-deep: #0b1612;
+      --bg-pine: #12221c;
+      --bg-glow: #1b362b;
+      --parchment: #faf4e6;
+      --parchment-edge: #efe4cb;
+      --parchment-dark: #dfd0b0;
+      --forest: #2d4f3e;
+      --forest-dark: #162b22;
+      --berry: #9e3b46;
+      --gold: #c9a24b;
+      --gold-light: #e7cb82;
+      --ink: #2c2520;
+      --ink-soft: #5c5046;
+      --shadow-book: 0 28px 65px rgba(0, 0, 0, 0.6), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% 35%, var(--bg-glow) 0%, var(--bg-pine) 45%, var(--bg-deep) 100%);
+      color: var(--parchment);
+      font-family: 'Patrick Hand', cursive;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient falling snow & golden fireflies canvas */
+    #magic-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top corner subtle controls */
+    .corner-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 50;
+      background: rgba(18, 34, 28, 0.72);
+      border: 1px solid rgba(201, 162, 75, 0.45);
+      color: var(--gold-light);
+      font-family: 'Patrick Hand', cursive;
+      font-size: 0.95rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .corner-toggle:hover {
+      background: rgba(45, 79, 62, 0.85);
+      border-color: var(--gold-light);
+      transform: translateY(-1px);
+    }
+
+    /* Main stage container */
+    .stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 980px;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+    }
+
+    /* Subtle floating header whisper */
+    .whisper-hint {
+      font-size: 0.95rem;
+      color: rgba(231, 203, 130, 0.72);
+      letter-spacing: 0.04em;
+      text-align: center;
+      opacity: 0.9;
+      transition: opacity 0.4s ease;
+    }
+
+    /* ==========================================================================
+       2. 3D INTERACTIVE STORYBOOK
+       ========================================================================== */
+    .book-viewport {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2200px;
+      min-height: 520px;
+    }
+
+    .book {
+      position: relative;
+      width: min(860px, 94vw);
+      height: 540px;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    /* Center the closed front/back cover gracefully */
+    .book.is-closed-front {
+      transform: translateX(-25%);
+    }
+    .book.is-closed-back {
+      transform: translateX(25%);
+    }
+
+    /* Ribbon bookmark hanging from top spine */
+    .ribbon-bookmark {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 62px;
+      background: linear-gradient(180deg, #7e2832 0%, var(--berry) 75%, #842e38 100%);
+      z-index: 2;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+      transition: opacity 0.4s ease;
+    }
+
+    /* Individual flippable leaf (front + back face) */
+    .leaf {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+      cursor: pointer;
+    }
+
+    .leaf.flipped {
+      transform: rotateY(-180deg);
+    }
+
+    .page-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 30px;
+      box-shadow: var(--shadow-book);
+    }
+
+    /* Front face of a leaf (Right-side page) */
+    .page-front {
+      border-radius: 4px 18px 18px 4px;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(201, 162, 75, 0.08), transparent 45%),
+        linear-gradient(90deg, rgba(160, 136, 98, 0.22) 0%, rgba(250, 244, 230, 0) 8%),
+        repeating-linear-gradient(0deg, rgba(130, 110, 80, 0.025) 0px, rgba(130, 110, 80, 0.025) 1px, transparent 1px, transparent 4px),
+        var(--parchment);
+      color: var(--ink);
+      border: 1px solid rgba(201, 162, 75, 0.35);
+      border-left: 1px solid rgba(130, 108, 76, 0.4);
+    }
+
+    /* Back face of a leaf (Left-side page when flipped) */
+    .page-back {
+      transform: rotateY(180deg);
+      border-radius: 18px 4px 4px 18px;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(201, 162, 75, 0.08), transparent 45%),
+        linear-gradient(270deg, rgba(160, 136, 98, 0.24) 0%, rgba(250, 244, 230, 0) 8%),
+        repeating-linear-gradient(0deg, rgba(130, 110, 80, 0.025) 0px, rgba(130, 110, 80, 0.025) 1px, transparent 1px, transparent 4px),
+        var(--parchment);
+      color: var(--ink);
+      border: 1px solid rgba(201, 162, 75, 0.35);
+      border-right: 1px solid rgba(130, 108, 76, 0.4);
+    }
+
+    /* Emerald velvet/leather Cover styles */
+    .cover-front,
+    .cover-back {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(65, 114, 88, 0.45), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(201, 162, 75, 0.14), transparent 40%),
+        linear-gradient(145deg, #1f3b2f 0%, #162b22 55%, #102019 100%);
+      color: var(--parchment);
+      border: 2px solid rgba(201, 162, 75, 0.65);
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.45), var(--shadow-book);
+      padding: 26px;
+    }
+
+    .cover-back {
+      border-right: 4px solid rgba(12, 24, 19, 0.9);
+    }
+
+    .cover-front {
+      border-left: 5px solid rgba(12, 24, 19, 0.92);
+    }
+
+    /* Delicate gold foil inner frame */
+    .foil-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid rgba(201, 162, 75, 0.6);
+      border-radius: 12px;
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .foil-frame::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px dashed rgba(201, 162, 75, 0.38);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    /* Inner parchment pressed-flower border */
+    .parchment-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: 1px solid rgba(201, 162, 75, 0.55);
+      border-radius: 10px;
+      padding: 18px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .corner-flourish {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--gold);
+      border-style: solid;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+    .cf-tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: 8px; }
+    .cf-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; border-top-right-radius: 8px; }
+    .cf-bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; border-bottom-left-radius: 8px; }
+    .cf-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: 8px; }
+
+    /* Typography */
+    .script-title {
+      font-family: 'Great Vibes', cursive;
+      font-weight: 400;
+      line-height: 1.15;
+    }
+
+    .cover-title {
+      font-size: clamp(2.8rem, 4.4vw, 3.6rem);
+      color: var(--gold-light);
+      text-shadow: 0 2px 14px rgba(201, 162, 75, 0.35);
+      margin-top: 6px;
+    }
+
+    .cover-subtitle {
+      font-size: 1.12rem;
+      color: rgba(250, 244, 230, 0.88);
+      letter-spacing: 0.03em;
+      max-width: 260px;
+    }
+
+    .chapter-label {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--berry);
+      margin-bottom: 2px;
+    }
+
+    .page-heading {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(1.9rem, 2.8vw, 2.35rem);
+      color: var(--forest);
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .page-illustration {
+      width: 100%;
+      max-width: 210px;
+      height: 155px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .page-illustration svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 4px 8px rgba(45, 79, 62, 0.12));
+    }
+
+    .page-note {
+      font-family: 'Patrick Hand', cursive;
+      font-size: 1.13rem;
+      line-height: 1.52;
+      color: var(--ink);
+      text-align: center;
+      max-width: 96%;
+      padding: 0 4px;
+    }
+
+    .page-note-small {
+      font-size: 0.98rem;
+      color: var(--ink-soft);
+      font-style: italic;
+      margin-top: 4px;
+    }
+
+    .page-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: rgba(92, 80, 70, 0.78);
+      padding-top: 6px;
+      border-top: 1px dashed rgba(201, 162, 75, 0.35);
+    }
+
+    .page-number {
+      font-size: 0.92rem;
+      color: var(--gold);
+      font-weight: bold;
+    }
+
+    /* Decorative Buttons */
+    .btn-gold {
+      background: linear-gradient(135deg, #d8b560 0%, #b88f39 100%);
+      color: #162820;
+      border: 1px solid #f0d897;
+      border-radius: 999px;
+      font-family: 'Patrick Hand', cursive;
+      font-size: 1.08rem;
+      font-weight: bold;
+      padding: 10px 24px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42), 0 0 14px rgba(231, 203, 130, 0.35);
+      filter: brightness(1.05);
+    }
+
+    .btn-gold:active {
+      transform: translateY(0);
+    }
+
+    /* Navigation Bar below the book */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .nav-btn {
+      background: rgba(18, 34, 28, 0.78);
+      border: 1px solid rgba(201, 162, 75, 0.5);
+      color: var(--gold-light);
+      font-family: 'Patrick Hand', cursive;
+      font-size: 1rem;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: rgba(45, 79, 62, 0.9);
+      border-color: var(--gold-light);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .page-indicator {
+      min-width: 118px;
+      text-align: center;
+      font-size: 0.98rem;
+      color: rgba(250, 244, 230, 0.88);
+      letter-spacing: 0.03em;
+    }
+
+    /* Soft glow pulse for SVG magic accents */
+    @keyframes softGlow {
+      0%, 100% { opacity: 0.65; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .glow-accent {
+      transform-origin: center;
+      animation: softGlow 3.2s ease-in-out infinite;
+    }
+
+    /* ==========================================================================
+       3. RESPONSIVE MOBILE SINGLE-CARD MODE
+       ========================================================================== */
+    .mobile-book {
+      display: none;
+      width: 100%;
+      max-width: 400px;
+      min-height: 515px;
+      position: relative;
+      perspective: 1400px;
+    }
+
+    .mobile-card {
+      width: 100%;
+      min-height: 515px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-book);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.38s ease, opacity 0.38s ease;
+    }
+
+    .mobile-card.turning {
+      opacity: 0;
+      transform: scale(0.96) rotateY(-12deg);
+    }
+
+    @media (max-width: 760px) {
+      .book-viewport {
+        display: none;
+      }
+      .mobile-book {
+        display: block;
+      }
+      .stage {
+        padding: 58px 14px 28px;
+      }
+      .whisper-hint {
+        font-size: 0.88rem;
+      }
+      .page-face {
+        padding: 20px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Gentle floating snow & golden fireflies background -->
+  <canvas id="magic-canvas" aria-hidden="true"></canvas>
+
+  <!-- Pause / Resume Sparkles toggle -->
+  <button id="toggle-snow" class="corner-toggle" type="button" title="Toggle falling snow & fireflies">
+    <span id="toggle-snow-icon">✨</span>
+    <span id="toggle-snow-label">Pause Snow</span>
+  </button>
+
+  <main class="stage">
+    <div id="whisper-hint" class="whisper-hint">
+      Click the pages or use the buttons below to turn through this little winter book ✨
+    </div>
+
+    <!-- ======================================================================
+         DESKTOP 3D INTERACTIVE FLIPBOOK
+         ====================================================================== -->
+    <div class="book-viewport">
+      <div id="book" class="book is-closed-front" aria-label="Interactive Christmas Storybook">
+        <div class="ribbon-bookmark" aria-hidden="true"></div>
+        <!-- Leaves are dynamically rendered from the `pages` array below -->
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         MOBILE SINGLE-PAGE STORYBOOK
+         ====================================================================== -->
+    <div class="mobile-book" id="mobile-book" aria-label="Mobile Storybook">
+      <div id="mobile-card" class="mobile-card"></div>
+    </div>
+
+    <!-- Navigation Controls -->
+    <nav class="nav-bar" aria-label="Book navigation">
+      <button id="prev-btn" class="nav-btn" type="button">← Previous</button>
+      <div id="page-indicator" class="page-indicator">Cover</div>
+      <button id="next-btn" class="nav-btn" type="button">Next →</button>
+    </nav>
+  </main>
+
+  <script>
+    /* ==========================================================================
+       ✏️ CUSTOMIZE YOUR PERSONAL MESSAGES HERE!
+       Each object in `storyPages` represents one inner page of the book.
+       Just edit `chapter`, `title`, `message`, and `footnote` with your own words!
+       ========================================================================== */
+    const storyPages = [
+      {
+        chapter: "Specimen No. I",
+        title: "A Little Note for You",
+        // Keep one of the SVG keys: "holly", "mushrooms", "moth", "dna", "teacup", "mistletoe"
+        illustration: "holly",
+        message: "Merry Christmas! I wanted to make you something small and cozy—like a pressed leaf tucked inside a favorite book. Hope this winter brings you warm days, quiet evenings, and lots of reasons to smile.",
+        footnote: "Collected under a December sky"
+      },
+      {
+        chapter: "Specimen No. II",
+        title: "The Magic of Curiosity",
+        illustration: "mushrooms",
+        message: "I really admire how you make the living world feel full of wonder. The way you notice the tiny details—whether it’s a curious plant, a cool fact about nature, or a good story—makes every conversation brighter.",
+        footnote: "Fungi & fairy rings"
+      },
+      {
+        chapter: "Specimen No. III",
+        title: "Between the Chapters",
+        illustration: "moth",
+        message: "If this year were a book, talking with you would definitely be one of my favorite chapters. I hope your holiday break is filled with great reads, soft blankets, and zero grading to worry about.",
+        footnote: "Nocturnal wanderer"
+      },
+      {
+        chapter: "Specimen No. IV",
+        title: "Woven with Whimsy",
+        illustration: "dna",
+        message: "Somehow you manage to balance science and imagination effortlessly. Here’s to more starry nights, spontaneous laughs, and little moments that feel quietly magical.",
+        footnote: "Botanical helix"
+      },
+      {
+        chapter: "Specimen No. V",
+        title: "Cozy Winter Wishes",
+        illustration: "teacup",
+        message: "May your tea stay warm, your bookshelves stay overflowing, and the new year ahead be gentle, exciting, and full of discoveries you love.",
+        footnote: "Steeped with pinecones & warmth"
+      },
+      {
+        chapter: "Specimen No. VI",
+        title: "One Last Thought",
+        illustration: "mistletoe",
+        message: "Thank you for being so genuinely kind, funny, and easy to talk to. I’m really glad I get to know you—and I can’t wait to see what adventures next year brings.",
+        footnote: "Pressed forever in gratitude"
+      }
+    ];
+
+    /* ==========================================================================
+       BOTANICAL INLINE SVG ILLUSTRATIONS
+       Hand-crafted whimsical winter & biology motifs
+       ========================================================================== */
+    const illustrations = {
+      coverCrest: `
+        <svg viewBox="0 0 220 150" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Gold crescent & stars -->
+          <path d="M110 18 L113 26 L121 29 L113 32 L110 40 L107 32 L99 29 L107 26 Z" fill="#e7cb82" class="glow-accent"/>
+          <circle cx="70" cy="36" r="2" fill="#e7cb82" opacity="0.8"/>
+          <circle cx="150" cy="36" r="2" fill="#e7cb82" opacity="0.8"/>
+          <circle cx="48" cy="70" r="1.5" fill="#e7cb82" opacity="0.65"/>
+          <circle cx="172" cy="70" r="1.5" fill="#e7cb82" opacity="0.65"/>
+          <!-- Central fern stem -->
+          <path d="M110 132 C110 95 110 68 110 46" stroke="#c9a24b" stroke-width="2" stroke-linecap="round"/>
+          <!-- Left & Right Mistletoe/Fern Leaves -->
+          <path d="M110 112 C90 108 74 96 66 80 C84 82 98 92 110 112Z" fill="#2d4f3e" stroke="#c9a24b" stroke-width="1.3"/>
+          <path d="M110 112 C130 108 146 96 154 80 C136 82 122 92 110 112Z" fill="#2d4f3e" stroke="#c9a24b" stroke-width="1.3"/>
+          <path d="M110 90 C92 84 80 70 76 54 C92 58 104 70 110 90Z" fill="#3a6650" stroke="#c9a24b" stroke-width="1.3"/>
+          <path d="M110 90 C128 84 140 70 144 54 C128 58 116 70 110 90Z" fill="#3a6650" stroke="#c9a24b" stroke-width="1.3"/>
+          <path d="M110 70 C98 62 92 50 92 40 C102 46 108 56 110 70Z" fill="#46785f" stroke="#e7cb82" stroke-width="1.1"/>
+          <path d="M110 70 C122 62 128 50 128 40 C118 46 112 56 110 70Z" fill="#46785f" stroke="#e7cb82" stroke-width="1.1"/>
+          <!-- Pearl mistletoe berries -->
+          <circle cx="104" cy="96" r="4.5" fill="#faf4e6" stroke="#c9a24b" stroke-width="1"/>
+          <circle cx="116" cy="96" r="4.5" fill="#faf4e6" stroke="#c9a24b" stroke-width="1"/>
+          <circle cx="110" cy="103" r="4.5" fill="#f3e6cc" stroke="#c9a24b" stroke-width="1"/>
+          <!-- Small berry red bow -->
+          <path d="M110 120 C98 112 86 118 92 126 C98 130 106 124 110 120Z" fill="#9e3b46" stroke="#e7cb82" stroke-width="1"/>
+          <path d="M110 120 C122 112 134 118 128 126 C122 130 114 124 110 120Z" fill="#9e3b46" stroke="#e7cb82" stroke-width="1"/>
+          <circle cx="110" cy="120" r="3" fill="#e7cb82"/>
+        </svg>
+      `,
+      holly: `
+        <svg viewBox="0 0 220 155" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Pressed herbarium circle -->
+          <circle cx="110" cy="78" r="62" stroke="#c9a24b" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+          <!-- Left Holly Leaf -->
+          <path d="M108 82 C92 66 76 68 62 56 C68 70 58 80 48 86 C64 92 70 104 72 116 C86 106 96 104 108 82Z" fill="#2d4f3e" stroke="#1b3327" stroke-width="1.5"/>
+          <path d="M106 84 L62 72" stroke="#c9a24b" stroke-width="1" opacity="0.7"/>
+          <!-- Right Holly Leaf -->
+          <path d="M112 82 C128 66 144 68 158 56 C152 70 162 80 172 86 C156 92 150 104 148 116 C134 106 124 104 112 82Z" fill="#375f4b" stroke="#1b3327" stroke-width="1.5"/>
+          <path d="M114 84 L158 72" stroke="#c9a24b" stroke-width="1" opacity="0.7"/>
+          <!-- Delicate fern sprig rising -->
+          <path d="M110 80 C110 58 110 38 110 22" stroke="#2d4f3e" stroke-width="1.6"/>
+          <path d="M110 56 C98 52 94 46 92 40 C100 42 106 48 110 56Z" fill="#4f7c64"/>
+          <path d="M110 56 C122 52 126 46 128 40 C120 42 114 48 110 56Z" fill="#4f7c64"/>
+          <path d="M110 40 C100 36 98 30 98 25 C104 28 108 33 110 40Z" fill="#4f7c64"/>
+          <path d="M110 40 C120 36 122 30 122 25 C116 28 112 33 110 40Z" fill="#4f7c64"/>
+          <!-- Berry cluster -->
+          <circle cx="102" cy="88" r="8" fill="#9e3b46" stroke="#6e242c" stroke-width="1"/>
+          <circle cx="118" cy="88" r="8" fill="#9e3b46" stroke="#6e242c" stroke-width="1"/>
+          <circle cx="110" cy="76" r="8.5" fill="#b44652" stroke="#6e242c" stroke-width="1"/>
+          <!-- Berry highlights -->
+          <circle cx="107" cy="73" r="2" fill="#faf4e6" opacity="0.7"/>
+          <circle cx="99" cy="85" r="1.8" fill="#faf4e6" opacity="0.7"/>
+          <circle cx="115" cy="85" r="1.8" fill="#faf4e6" opacity="0.7"/>
+          <!-- Sparkles -->
+          <path d="M168 38 L170 43 L175 45 L170 47 L168 52 L166 47 L161 45 L166 43 Z" fill="#c9a24b" class="glow-accent"/>
+          <circle cx="54" cy="40" r="2" fill="#c9a24b" opacity="0.7"/>
+        </svg>
+      `,
+      mushrooms: `
+        <svg viewBox="0 0 220 155" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Soft moss base -->
+          <path d="M40 126 Q110 108 180 126" stroke="#2d4f3e" stroke-width="3" stroke-linecap="round"/>
+          <path d="M52 124 C75 110 145 110 168 124" fill="#3a6650" opacity="0.35"/>
+          <!-- Tall glowing mushroom -->
+          <path d="M102 122 C102 98 106 82 106 68 L120 68 C120 82 124 98 124 122 Z" fill="#efe4cb" stroke="#8a7456" stroke-width="1.4"/>
+          <path d="M74 72 C74 44 92 26 113 26 C134 26 152 44 152 72 Q113 84 74 72Z" fill="#9e3b46" stroke="#6e242c" stroke-width="1.5"/>
+          <circle cx="96" cy="52" r="4.5" fill="#faf4e6" opacity="0.9"/>
+          <circle cx="118" cy="42" r="5" fill="#faf4e6" opacity="0.9"/>
+          <circle cx="132" cy="58" r="3.8" fill="#faf4e6" opacity="0.85"/>
+          <circle cx="104" cy="64" r="3" fill="#faf4e6" opacity="0.8"/>
+          <!-- Small companion mushroom -->
+          <path d="M68 122 C68 108 70 98 70 90 L80 90 C80 98 82 108 82 122 Z" fill="#efe4cb" stroke="#8a7456" stroke-width="1.3"/>
+          <path d="M54 92 C54 76 63 68 75 68 C87 68 96 76 96 92 Q75 98 54 92Z" fill="#c9a24b" stroke="#8f6d24" stroke-width="1.3"/>
+          <circle cx="69" cy="80" r="2.5" fill="#faf4e6"/>
+          <circle cx="82" cy="83" r="2" fill="#faf4e6"/>
+          <!-- Glowing spores -->
+          <circle cx="150" cy="36" r="2.5" fill="#e7cb82" class="glow-accent"/>
+          <circle cx="164" cy="62" r="2" fill="#c9a24b" class="glow-accent"/>
+          <circle cx="60" cy="48" r="2" fill="#c9a24b" opacity="0.7"/>
+          <path d="M160 88 C166 80 174 78 180 78 C174 88 168 98 160 116" stroke="#2d4f3e" stroke-width="1.6"/>
+        </svg>
+      `,
+      moth: `
+        <svg viewBox="0 0 220 155" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Starry arc -->
+          <path d="M36 92 A78 78 0 0 1 184 92" stroke="#c9a24b" stroke-width="1" stroke-dasharray="3 5" opacity="0.65"/>
+          <circle cx="110" cy="22" r="2.5" fill="#c9a24b" class="glow-accent"/>
+          <path d="M46 42 L48 47 L53 49 L48 51 L46 56 L44 51 L39 49 L44 47 Z" fill="#c9a24b"/>
+          <path d="M174 42 L176 47 L181 49 L176 51 L174 56 L172 51 L167 49 L172 47 Z" fill="#c9a24b"/>
+          <!-- Luna Moth Wings -->
+          <path d="M108 74 C88 46 44 42 36 62 C30 78 52 94 74 96 C62 110 64 130 78 134 C86 116 98 104 108 92 Z" fill="#7aa68f" stroke="#2d4f3e" stroke-width="1.6"/>
+          <path d="M112 74 C132 46 176 42 184 62 C190 78 168 94 146 96 C158 110 156 130 142 134 C134 116 122 104 112 92 Z" fill="#7aa68f" stroke="#2d4f3e" stroke-width="1.6"/>
+          <!-- Gold eyespots -->
+          <circle cx="72" cy="70" r="8" fill="#faf4e6" stroke="#c9a24b" stroke-width="1.6"/>
+          <circle cx="72" cy="70" r="3.5" fill="#9e3b46"/>
+          <circle cx="148" cy="70" r="8" fill="#faf4e6" stroke="#c9a24b" stroke-width="1.6"/>
+          <circle cx="148" cy="70" r="3.5" fill="#9e3b46"/>
+          <!-- Body & antennae -->
+          <ellipse cx="110" cy="82" rx="6" ry="22" fill="#2d4f3e"/>
+          <path d="M108 62 C102 48 92 44 88 44" stroke="#2d4f3e" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M112 62 C118 48 128 44 132 44" stroke="#2d4f3e" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      `,
+      dna: `
+        <svg viewBox="0 0 220 155" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Botanical DNA double helix vine -->
+          <path d="M72 24 C148 44 72 86 148 106 C110 116 90 124 72 134" stroke="#2d4f3e" stroke-width="3" stroke-linecap="round"/>
+          <path d="M148 24 C72 44 148 86 72 106 C110 116 130 124 148 134" stroke="#c9a24b" stroke-width="3" stroke-linecap="round"/>
+          <!-- Rungs with tiny berries -->
+          <line x1="88" y1="32" x2="132" y2="32" stroke="#8a7456" stroke-width="1.5"/>
+          <line x1="92" y1="54" x2="128" y2="54" stroke="#8a7456" stroke-width="1.5"/>
+          <line x1="90" y1="76" x2="130" y2="76" stroke="#8a7456" stroke-width="1.5"/>
+          <line x1="92" y1="98" x2="128" y2="98" stroke="#8a7456" stroke-width="1.5"/>
+          <circle cx="110" cy="32" r="3.2" fill="#9e3b46"/>
+          <circle cx="110" cy="54" r="3.2" fill="#2d4f3e"/>
+          <circle cx="110" cy="76" r="3.2" fill="#9e3b46"/>
+          <circle cx="110" cy="98" r="3.2" fill="#c9a24b"/>
+          <!-- Sprouting ivy leaves -->
+          <path d="M72 44 C56 38 48 48 54 58 C62 56 68 50 72 44Z" fill="#46785f"/>
+          <path d="M148 64 C164 58 172 68 166 78 C158 76 152 70 148 64Z" fill="#46785f"/>
+          <path d="M72 92 C54 88 48 98 56 108 C64 104 68 98 72 92Z" fill="#3a6650"/>
+          <path d="M148 112 C166 108 172 118 164 128 C156 124 152 118 148 112Z" fill="#3a6650"/>
+        </svg>
+      `,
+      teacup: `
+        <svg viewBox="0 0 220 155" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Gentle steam curls -->
+          <path d="M96 58 C92 44 104 40 98 26" stroke="#c9a24b" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+          <path d="M112 56 C108 40 122 36 114 22" stroke="#c9a24b" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+          <path d="M128 60 C124 48 134 44 130 32" stroke="#c9a24b" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+          <!-- Saucer -->
+          <ellipse cx="110" cy="118" rx="54" ry="12" fill="#efe4cb" stroke="#2d4f3e" stroke-width="1.5"/>
+          <!-- Cup handle -->
+          <path d="M146 76 C166 76 166 104 142 104" stroke="#2d4f3e" stroke-width="4" fill="none"/>
+          <!-- Cup body -->
+          <path d="M68 68 L152 68 C150 106 136 118 110 118 C84 118 70 106 68 68Z" fill="#faf4e6" stroke="#2d4f3e" stroke-width="1.8"/>
+          <!-- Botanical stripe on cup -->
+          <path d="M74 88 Q110 98 146 88" stroke="#9e3b46" stroke-width="2" fill="none"/>
+          <circle cx="110" cy="92" r="4" fill="#2d4f3e"/>
+          <circle cx="92" cy="90" r="2.5" fill="#c9a24b"/>
+          <circle cx="128" cy="90" r="2.5" fill="#c9a24b"/>
+          <!-- Tea rim -->
+          <ellipse cx="110" cy="68" rx="42" ry="7" fill="#7a4e32" stroke="#2d4f3e" stroke-width="1.5"/>
+          <!-- Pinecone & sprig beside saucer -->
+          <ellipse cx="52" cy="122" rx="11" ry="8" fill="#6e4b32" stroke="#472f1e" stroke-width="1.2"/>
+          <path d="M46 118 L58 126 M48 126 L56 118" stroke="#c9a24b" stroke-width="0.9"/>
+          <circle cx="168" cy="120" r="4" fill="#9e3b46"/>
+          <circle cx="174" cy="124" r="3.5" fill="#9e3b46"/>
+        </svg>
+      `,
+      mistletoe: `
+        <svg viewBox="0 0 220 155" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Hanging bow -->
+          <path d="M110 22 L110 46" stroke="#c9a24b" stroke-width="1.8"/>
+          <path d="M110 42 C96 32 82 40 90 50 C96 54 104 48 110 42Z" fill="#9e3b46" stroke="#6e242c" stroke-width="1"/>
+          <path d="M110 42 C124 32 138 40 130 50 C124 54 116 48 110 42Z" fill="#9e3b46" stroke="#6e242c" stroke-width="1"/>
+          <!-- Branches -->
+          <path d="M110 46 C96 76 78 96 64 116" stroke="#2d4f3e" stroke-width="2" stroke-linecap="round"/>
+          <path d="M110 46 C124 76 142 96 156 116" stroke="#2d4f3e" stroke-width="2" stroke-linecap="round"/>
+          <path d="M110 46 L110 112" stroke="#2d4f3e" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- Leaves -->
+          <ellipse cx="76" cy="94" rx="18" ry="8" transform="rotate(-35 76 94)" fill="#3a6650" stroke="#2d4f3e" stroke-width="1"/>
+          <ellipse cx="144" cy="94" rx="18" ry="8" transform="rotate(35 144 94)" fill="#3a6650" stroke="#2d4f3e" stroke-width="1"/>
+          <ellipse cx="96" cy="116" rx="16" ry="7" transform="rotate(-65 96 116)" fill="#4f7c64" stroke="#2d4f3e" stroke-width="1"/>
+          <ellipse cx="124" cy="116" rx="16" ry="7" transform="rotate(65 124 116)" fill="#4f7c64" stroke="#2d4f3e" stroke-width="1"/>
+          <!-- Pearl berries -->
+          <circle cx="104" cy="78" r="5" fill="#faf4e6" stroke="#c9a24b" stroke-width="1.2"/>
+          <circle cx="116" cy="78" r="5" fill="#faf4e6" stroke="#c9a24b" stroke-width="1.2"/>
+          <circle cx="110" cy="86" r="5" fill="#f2e4c7" stroke="#c9a24b" stroke-width="1.2"/>
+          <!-- Sparkles -->
+          <path d="M62 56 L64 61 L69 63 L64 65 L62 70 L60 65 L55 63 L60 61 Z" fill="#c9a24b" class="glow-accent"/>
+          <path d="M158 56 L160 61 L165 63 L160 65 L158 70 L156 65 L151 63 L156 61 Z" fill="#c9a24b" class="glow-accent"/>
+        </svg>
+      `
+    };
+
+    /* ==========================================================================
+       HTML TEMPLATES FOR COVER, INNER PAGES, AND BACK COVER
+       ========================================================================== */
+    function renderFrontCoverHTML(isMobile = false) {
+      return `
+        <div class="foil-frame">
+          <div style="font-size:0.85rem; letter-spacing:0.16em; color:rgba(231,203,130,0.8); text-transform:uppercase;">
+            Winter Herbarium ✨
+          </div>
+          <div>
+            <h1 class="script-title cover-title">Merry Christmas</h1>
+            <p class="cover-subtitle">A Little Book of Winter &amp; Wonder</p>
+          </div>
+          <div class="page-illustration" style="max-width:210px; height:145px;">
+            ${illustrations.coverCrest}
+          </div>
+          <button type="button" class="btn-gold js-open-book">
+            Open the Book ✨
+          </button>
+          <div style="font-size:0.82rem; color:rgba(250,244,230,0.62); letter-spacing:0.06em;">
+            For someone wonderfully curious
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBackCoverHTML() {
+      return `
+        <div class="foil-frame">
+          <div style="font-size:0.85rem; letter-spacing:0.16em; color:rgba(231,203,130,0.8); text-transform:uppercase;">
+            Finis • December 2026
+          </div>
+          <div>
+            <div class="page-illustration" style="max-width:170px; height:125px; margin:0 auto 12px;">
+              ${illustrations.mistletoe}
+            </div>
+            <p class="script-title" style="font-size:2.4rem; color:var(--gold-light); line-height:1.2;">
+              With warmth &amp; wonder,
+            </p>
+            <p class="script-title" style="font-size:2.7rem; color:#faf4e6; margin-top:4px;">
+              Always Yours ✨
+            </p>
+          </div>
+          <button type="button" class="btn-gold js-restart-book">
+            Close &amp; Read Again ↺
+          </button>
+          <div style="font-size:0.84rem; color:rgba(250,244,230,0.68);">
+            May your winter be cozy &amp; bright
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInnerPageHTML(page, pageNum) {
+      return `
+        <div class="parchment-frame">
+          <span class="corner-flourish cf-tl"></span>
+          <span class="corner-flourish cf-tr"></span>
+          <span class="corner-flourish cf-bl"></span>
+          <span class="corner-flourish cf-br"></span>
+
+          <div style="text-align:center;">
+            <div class="chapter-label">${page.chapter}</div>
+            <h2 class="page-heading">${page.title}</h2>
+          </div>
+
+          <div class="page-illustration">
+            ${illustrations[page.illustration] || illustrations.holly}
+          </div>
+
+          <div>
+            <p class="page-note">${page.message}</p>
+            <p class="page-note page-note-small">${page.footnote}</p>
+          </div>
+
+          <div class="page-footer">
+            <span>Yours ✨</span>
+            <span class="page-number">${pageNum} / ${storyPages.length}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDedicationLeftHTML() {
+      return `
+        <div class="parchment-frame" style="justify-content:center; gap:20px; text-align:center;">
+          <span class="corner-flourish cf-tl"></span>
+          <span class="corner-flourish cf-tr"></span>
+          <span class="corner-flourish cf-bl"></span>
+          <span class="corner-flourish cf-br"></span>
+
+          <div class="chapter-label">Ex Libris</div>
+          <h2 class="page-heading" style="font-size:2.4rem;">This Book Belongs To</h2>
+          <p class="page-note" style="font-size:1.2rem; color:var(--forest);">
+            My favorite biology teacher,<br>
+            a lover of stories, tea &amp; whimsy.
+          </p>
+          <div style="width:110px; height:1px; background:var(--gold); opacity:0.65;"></div>
+          <p class="page-note-small" style="font-size:0.96rem;">
+            “In every walk with nature one receives far more than one seeks.”
+          </p>
+          <div class="page-footer" style="margin-top:auto;">
+            <span>Winter Edition</span>
+            <span class="page-number">❦</span>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       BUILD DESKTOP 3D BOOK LEAVES
+       Leaf 0: Front Cover (front) + Dedication Page (back)
+       Leaf 1: Page 1 (front) + Page 2 (back)
+       Leaf 2: Page 3 (front) + Page 4 (back)
+       Leaf 3: Page 5 (front) + Page 6 (back)
+       Leaf 4: Closing Note (front) + Back Cover (back)
+       ========================================================================== */
+    const bookEl = document.getElementById('book');
+    const leafDefinitions = [
+      {
+        frontClass: 'cover-front',
+        frontHTML: renderFrontCoverHTML(),
+        backClass: '',
+        backHTML: renderDedicationLeftHTML()
+      },
+      {
+        frontClass: '',
+        frontHTML: renderInnerPageHTML(storyPages[0], 1),
+        backClass: '',
+        backHTML: renderInnerPageHTML(storyPages[1], 2)
+      },
+      {
+        frontClass: '',
+        frontHTML: renderInnerPageHTML(storyPages[2], 3),
+        backClass: '',
+        backHTML: renderInnerPageHTML(storyPages[3], 4)
+      },
+      {
+        frontClass: '',
+        frontHTML: renderInnerPageHTML(storyPages[4], 5),
+        backClass: '',
+        backHTML: renderInnerPageHTML(storyPages[5], 6)
+      },
+      {
+        frontClass: '',
+        frontHTML: `
+          <div class="parchment-frame" style="justify-content:center; gap:18px; text-align:center;">
+            <span class="corner-flourish cf-tl"></span>
+            <span class="corner-flourish cf-tr"></span>
+            <span class="corner-flourish cf-bl"></span>
+            <span class="corner-flourish cf-br"></span>
+            <div class="chapter-label">Epilogue</div>
+            <h2 class="page-heading" style="font-size:2.3rem;">Happy Holidays</h2>
+            <p class="page-note">
+              Turn one more page to close this little herbarium—and know you can come back to read it anytime you want a smile.
+            </p>
+            <div style="font-size:1.5rem; color:var(--gold);">✨ ❦ ✨</div>
+            <div class="page-footer" style="margin-top:auto;">
+              <span>Yours ✨</span>
+              <span class="page-number">Fin</span>
+            </div>
+          </div>
+        `,
+        backClass: 'cover-back',
+        backHTML: renderBackCoverHTML()
+      }
+    ];
+
+    const leafElements = [];
+    leafDefinitions.forEach((def, idx) => {
+      const leaf = document.createElement('div');
+      leaf.className = 'leaf';
+      leaf.style.zIndex = leafDefinitions.length - idx;
+      leaf.dataset.index = idx;
+
+      const front = document.createElement('div');
+      front.className = `page-face page-front ${def.frontClass}`;
+      front.innerHTML = def.frontHTML;
+
+      const back = document.createElement('div');
+      back.className = `page-face page-back ${def.backClass}`;
+      back.innerHTML = def.backHTML;
+
+      leaf.appendChild(front);
+      leaf.appendChild(back);
+      bookEl.appendChild(leaf);
+      leafElements.push(leaf);
+
+      // Click on right/left page edge to turn
+      leaf.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        if (idx === currentDesktopSpread && currentDesktopSpread < leafDefinitions.length) {
+          goNext();
+        } else if (idx === currentDesktopSpread - 1 && currentDesktopSpread > 0) {
+          goPrev();
+        }
+      });
+    });
+
+    /* ==========================================================================
+       STATE MANAGEMENT (Desktop Spreads + Mobile Single Cards)
+       ========================================================================== */
+    let currentDesktopSpread = 0; // 0 = Closed Front, 1..4 = Open Spreads, 5 = Closed Back
+    let currentMobileIndex = 0;   // 0 = Front Cover, 1..6 = Inner Pages, 7 = Back Cover
+
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const indicatorEl = document.getElementById('page-indicator');
+    const mobileCardEl = document.getElementById('mobile-card');
+
+    function isMobileView() {
+      return window.innerWidth <= 760;
+    }
+
+    function updateDesktopView() {
+      leafElements.forEach((leaf, idx) => {
+        if (idx < currentDesktopSpread) {
+          leaf.classList.add('flipped');
+          leaf.style.zIndex = idx + 1;
+        } else {
+          leaf.classList.remove('flipped');
+          leaf.style.zIndex = leafDefinitions.length - idx;
+        }
+      });
+
+      bookEl.classList.toggle('is-closed-front', currentDesktopSpread === 0);
+      bookEl.classList.toggle('is-closed-back', currentDesktopSpread === leafDefinitions.length);
+
+      prevBtn.disabled = currentDesktopSpread === 0;
+      nextBtn.disabled = currentDesktopSpread === leafDefinitions.length;
+
+      if (currentDesktopSpread === 0) {
+        indicatorEl.textContent = 'Cover';
+      } else if (currentDesktopSpread === leafDefinitions.length) {
+        indicatorEl.textContent = 'Back Cover';
+      } else {
+        indicatorEl.textContent = `Spread ${currentDesktopSpread} / ${leafDefinitions.length - 1}`;
+      }
+    }
+
+    function renderMobileCardContent(index) {
+      mobileCardEl.className = 'mobile-card page-face';
+      mobileCardEl.style.position = 'relative';
+      mobileCardEl.style.backfaceVisibility = 'visible';
+
+      if (index === 0) {
+        mobileCardEl.classList.add('cover-front');
+        mobileCardEl.innerHTML = renderFrontCoverHTML(true);
+      } else if (index === storyPages.length + 1) {
+        mobileCardEl.classList.add('cover-back');
+        mobileCardEl.innerHTML = renderBackCoverHTML();
+      } else {
+        mobileCardEl.classList.add('page-front');
+        mobileCardEl.innerHTML = renderInnerPageHTML(storyPages[index - 1], index);
+      }
+
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === storyPages.length + 1;
+
+      if (index === 0) {
+        indicatorEl.textContent = 'Cover';
+      } else if (index === storyPages.length + 1) {
+        indicatorEl.textContent = 'Back Cover';
+      } else {
+        indicatorEl.textContent = `Page ${index} / ${storyPages.length}`;
+      }
+    }
+
+    function updateMobileView(animate = true) {
+      if (!animate) {
+        renderMobileCardContent(currentMobileIndex);
+        return;
+      }
+      mobileCardEl.classList.add('turning');
+      setTimeout(() => {
+        renderMobileCardContent(currentMobileIndex);
+        mobileCardEl.classList.remove('turning');
+      }, 220);
+    }
+
+    function goNext() {
+      if (isMobileView()) {
+        if (currentMobileIndex < storyPages.length + 1) {
+          currentMobileIndex++;
+          updateMobileView(true);
+        }
+      } else {
+        if (currentDesktopSpread < leafDefinitions.length) {
+          currentDesktopSpread++;
+          updateDesktopView();
+        }
+      }
+    }
+
+    function goPrev() {
+      if (isMobileView()) {
+        if (currentMobileIndex > 0) {
+          currentMobileIndex--;
+          updateMobileView(true);
+        }
+      } else {
+        if (currentDesktopSpread > 0) {
+          currentDesktopSpread--;
+          updateDesktopView();
+        }
+      }
+    }
+
+    function restartBook() {
+      currentDesktopSpread = 0;
+      currentMobileIndex = 0;
+      updateDesktopView();
+      updateMobileView(true);
+    }
+
+    // Event delegation for Open / Restart buttons inside dynamic HTML
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.js-open-book')) {
+        goNext();
+      } else if (e.target.closest('.js-restart-book')) {
+        restartBook();
+      }
+    });
+
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+
+    // Keyboard arrow support
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') goNext();
+      if (e.key === 'ArrowLeft') goPrev();
+    });
+
+    window.addEventListener('resize', () => {
+      if (isMobileView()) {
+        updateMobileView(false);
+      } else {
+        updateDesktopView();
+      }
+    });
+
+    // Initial render
+    updateDesktopView();
+    updateMobileView(false);
+
+    /* ==========================================================================
+       AMBIENT FALLING SNOW & GOLDEN FIREFLIES CANVAS
+       ========================================================================== */
+    const canvas = document.getElementById('magic-canvas');
+    const ctx = canvas.getContext('2d');
+    const toggleSnowBtn = document.getElementById('toggle-snow');
+    const toggleSnowLabel = document.getElementById('toggle-snow-label');
+    const toggleSnowIcon = document.getElementById('toggle-snow-icon');
+
+    let particles = [];
+    let isAnimating = true;
+    let animationId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function createParticles() {
+      const count = Math.min(72, Math.floor((window.innerWidth * window.innerHeight) / 15000));
+      particles = Array.from({ length: count }, () => {
+        const isFirefly = Math.random() < 0.34;
+        return {
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: isFirefly ? Math.random() * 2.2 + 1.2 : Math.random() * 2.4 + 0.9,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: isFirefly ? -(Math.random() * 0.25 + 0.1) : Math.random() * 0.55 + 0.25,
+          alpha: Math.random() * 0.65 + 0.25,
+          twinkleSpeed: Math.random() * 0.02 + 0.008,
+          isFirefly
+        };
+      });
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const p of particles) {
+        p.x += p.vx + Math.sin(p.y * 0.01) * 0.18;
+        p.y += p.vy;
+        p.alpha += Math.sin(Date.now() * p.twinkleSpeed) * 0.006;
+        const clampedAlpha = Math.max(0.18, Math.min(0.92, p.alpha));
+
+        // Wrap around edges seamlessly
+        if (p.y > canvas.height + 10) p.y = -10;
+        if (p.y < -12) p.y = canvas.height + 8;
+        if (p.x > canvas.width + 10) p.x = -10;
+        if (p.x < -10) p.x = canvas.width + 10;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        if (p.isFirefly) {
+          ctx.fillStyle = `rgba(231, 203, 130, ${clampedAlpha})`;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = 'rgba(201, 162, 75, 0.8)';
+        } else {
+          ctx.fillStyle = `rgba(250, 244, 230, ${clampedAlpha * 0.72})`;
+          ctx.shadowBlur = 4;
+          ctx.shadowColor = 'rgba(250, 244, 230, 0.35)';
+        }
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+
+      if (isAnimating) {
+        animationId = requestAnimationFrame(drawParticles);
+      }
+    }
+
+    toggleSnowBtn.addEventListener('click', () => {
+      isAnimating = !isAnimating;
+      if (isAnimating) {
+        toggleSnowLabel.textContent = 'Pause Snow';
+        toggleSnowIcon.textContent = '✨';
+        drawParticles();
+      } else {
+        toggleSnowLabel.textContent = 'Play Snow';
+        toggleSnowIcon.textContent = '❄️';
+        cancelAnimationFrame(animationId);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      createParticles();
+    });
+
+    window.onload = () => {
+      resizeCanvas();
+      createParticles();
+      drawParticles();
+    };
+  </script>
+</body>
+</html>
