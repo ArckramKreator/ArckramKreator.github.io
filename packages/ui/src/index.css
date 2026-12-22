@@ -1,8 +1,8 @@
 
-@import "./styles/arrow.css";
-@import "./styles/blob.css";
 @import "./styles/FONT-dm-mono.css";
 @import "./styles/FONT-ibm-plex-mono.css";
+@import "./styles/arrow.css";
+@import "./styles/blob.css";
 @import "./styles/hacker-text.css";
 @import "./styles/header.css";
 @import "./styles/image_wrapper.css";
